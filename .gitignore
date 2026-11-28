@@ -26,3 +26,6 @@ media/
 # Sistema operativo y editores
 .DS_Store
 Thumbs.db
+
+# Copias locales de seguridad
+config/settings.py.respaldo

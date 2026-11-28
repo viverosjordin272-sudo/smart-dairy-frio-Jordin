@@ -12,3 +12,7 @@ paho-mqtt>=2.0
 # Producción (despliegue)
 gunicorn>=22.0 ; platform_system != "Windows"
 whitenoise>=6.6
+
+# Dependencias para despliegue en Render
+dj-database-url>=3.0,<4.0
+psycopg2-binary>=2.9,<3.0
