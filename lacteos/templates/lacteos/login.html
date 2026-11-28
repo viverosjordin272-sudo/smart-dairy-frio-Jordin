@@ -1,0 +1,16 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ingresar · Smart Dairy Frío</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"></head>
+<body class="bg-light d-flex align-items-center" style="min-height:100vh">
+<div class="container" style="max-width:380px">
+  <div class="card shadow-sm"><div class="card-body p-4">
+    <h4 class="mb-1">❄️ Smart Dairy Frío</h4>
+    <p class="text-muted small">Planta de Lácteos · UPEC · Logística y Transporte</p>
+    {% if form.errors %}<div class="alert alert-danger py-2">Usuario o contraseña incorrectos</div>{% endif %}
+    <form method="post">{% csrf_token %}
+      <input name="username" class="form-control mb-2" placeholder="Usuario" autofocus>
+      <input name="password" type="password" class="form-control mb-3" placeholder="Contraseña">
+      <button class="btn btn-success w-100">Ingresar</button>
+    </form>
+  </div></div>
+</div></body></html>

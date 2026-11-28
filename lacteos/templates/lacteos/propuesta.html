@@ -1,0 +1,22 @@
+{% extends "lacteos/base.html" %}
+{% block contenido %}
+<h4>Propuesta {{ p.codigo }} <span class="badge text-bg-secondary">{{ p.get_estado_display }}</span></h4>
+<p class="text-muted">Pedido {{ p.pedido.codigo }} · {{ p.pedido.cliente }} (exige {{ p.pedido.cliente.vida_min_requerida_dias }} d) · generada por <b>{{ p.generado_por }}</b> en {{ p.tiempo_generacion_s }} s</p>
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card"><div class="card-header">Lotes propuestos (FEFO dinámico)</div><table class="table table-sm mb-0">
+      <thead><tr><th>Producto</th><th>Lote</th><th>Cantidad</th><th>Vida restante</th></tr></thead>
+      {% for l in p.lineas %}<tr><td>{{ l.producto }}</td><td><a href="{% url 'lacteos:lote' l.lote %}">{{ l.lote }}</a></td><td>{{ l.cantidad }}</td><td>{{ l.vida_restante_dias|floatformat:1 }} d</td></tr>{% empty %}<tr><td colspan="4" class="text-muted">Sin líneas válidas</td></tr>{% endfor %}
+    </table></div>
+    {% if p.faltantes %}<div class="alert alert-warning mt-3 small">Faltantes: {% for f in p.faltantes %}{{ f.cantidad }} × {{ f.producto }} {% endfor %}</div>{% endif %}
+    {% if p.acciones_bloqueadas %}<div class="card mt-3 border-danger"><div class="card-header text-danger">Acciones bloqueadas por las guardas</div><ul class="list-group list-group-flush small">
+      {% for b in p.acciones_bloqueadas %}<li class="list-group-item">{{ b.lote }} × {{ b.cantidad }} — {{ b.motivo }}</li>{% endfor %}</ul></div>{% endif %}
+    <div class="card mt-3"><div class="card-header">Justificación del agente</div><div class="card-body small">{{ p.justificacion }}</div></div>
+    <div class="card mt-3"><div class="card-header">Auditoría</div><ul class="list-group list-group-flush small">{% for a in auditoria %}<li class="list-group-item">{{ a.fecha|date:"d/m H:i:s" }} · {{ a.actor }} · {{ a.accion }} · {{ a.get_resultado_display }}</li>{% endfor %}</ul></div>
+  </div>
+  <div class="col-lg-5">{% if p.estado == "pendiente" %}<div class="card border-success"><div class="card-header">Aprobación humana</div><div class="card-body">
+    <form method="post">{% csrf_token %}{% include "lacteos/_campos.html" %}
+      <button class="btn btn-success">Aprobar y despachar</button> <button name="rechazar" value="1" class="btn btn-outline-danger">Rechazar</button></form>
+  </div></div>{% else %}<div class="alert alert-light">Revisada por {{ p.revisado_por }} el {{ p.fecha_revision|date:"d/m H:i" }}. {{ p.comentario_revisor }}</div>{% endif %}</div>
+</div>
+{% endblock %}

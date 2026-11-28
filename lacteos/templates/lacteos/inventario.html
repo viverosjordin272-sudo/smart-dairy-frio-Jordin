@@ -1,0 +1,29 @@
+{% extends "lacteos/base.html" %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+  <h4 class="mb-0">Cámara de producto terminado · orden de despacho</h4>
+  <div class="d-flex gap-2">
+    <form method="get"><select name="politica" class="form-select form-select-sm" onchange="this.form.submit()">
+      {% for k, v in politicas.items %}<option value="{{ k }}" {% if k == politica %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></form>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'lacteos:recalcular' %}?next={{ request.get_full_path|urlencode }}"><i class="bi bi-arrow-repeat"></i> Recalcular</a>
+  </div>
+</div>
+<p class="small text-muted">Con FEFO dinámico el primer lote es el de menor vida restante según su historia térmica, no el más antiguo.</p>
+{% for item in productos %}
+<div class="card mb-3"><div class="card-header fw-bold">{{ item.p }} <small class="text-muted fw-normal">vida ref. {{ item.p.vida_util_ref_dias }} d a {{ item.p.temp_ref }} °C · mín. despacho {{ item.p.vida_min_despacho_dias }} d</small></div>
+<div class="table-responsive"><table class="table table-sm mb-0">
+  <thead><tr><th>#</th><th>Lote</th><th>Elaboración</th><th>Vence (impreso)</th><th>Vida restante</th><th>Excursiones</th><th>Stock</th><th>Estado</th></tr></thead>
+  <tbody>{% for orden, l in item.filas %}<tr>
+    <td>{{ orden }}</td><td><a href="{% url 'lacteos:lote' l.codigo %}">{{ l.codigo }}</a></td><td>{{ l.fecha_elaboracion|date:"d/m H:i" }}</td>
+    <td>{{ l.vencimiento_nominal|date:"d/m" }}</td><td><span class="badge text-bg-{{ l.semaforo }}">{{ l.vida_restante_dias|floatformat:1 }} d</span></td>
+    <td>{{ l.resumen_termico.excursiones|default:0 }}</td><td>{{ l.stock_actual }}</td><td>{{ l.get_estado_display }}</td></tr>
+  {% empty %}<tr><td colspan="8" class="text-muted">Sin stock</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% endfor %}
+<div class="row g-3">
+  <div class="col-md-6"><div class="card"><div class="card-header">Conteo físico (exactitud de inventario)</div><div class="card-body">
+    <form method="post">{% csrf_token %}{% with form=conteo %}{% include "lacteos/_campos.html" %}{% endwith %}<button class="btn btn-success btn-sm">Registrar conteo</button></form></div></div></div>
+  <div class="col-md-6"><div class="card"><div class="card-header">Registrar merma / vencido</div><div class="card-body">
+    <form method="post">{% csrf_token %}{% with form=merma %}{% include "lacteos/_campos.html" %}{% endwith %}<button class="btn btn-danger btn-sm">Registrar merma</button></form></div></div></div>
+</div>
+{% endblock %}

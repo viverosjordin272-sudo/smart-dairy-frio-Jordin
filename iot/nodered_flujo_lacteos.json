@@ -1,0 +1,10 @@
+[
+  {"id":"tab_lacteos","type":"tab","label":"Smart Dairy Frío → Django","disabled":false,"info":"MQTT (ESP32 o Vento) → API /api/lecturas/ del aplicativo. Defina las variables de entorno URL_APP y TOKEN_SENSORES en Node-RED."},
+  {"id":"broker_local","type":"mqtt-broker","name":"Mosquitto local","broker":"127.0.0.1","port":"1883","clientid":"nodered-lacteos","autoConnect":true,"usetls":false,"protocolVersion":"4","keepalive":"60","cleansession":true},
+  {"id":"mqtt_in","type":"mqtt in","z":"tab_lacteos","name":"Sensores lácteos","topic":"upec/lacteos/+/temperatura","qos":"1","datatype":"auto-detect","broker":"broker_local","x":160,"y":120,"wires":[["normalizar"]]},
+  {"id":"normalizar","type":"function","z":"tab_lacteos","name":"Normalizar y agregar token","func":"// Acepta JSON del ESP32/Vento o un número simple\nlet p = msg.payload;\nif (typeof p !== 'object') {\n  const partes = msg.topic.split('/');\n  p = { sensor: partes[2], t: Number(p) };\n}\nif (p.ts && typeof p.ts === 'number') { p.ts = new Date(p.ts > 1e11 ? p.ts : p.ts * 1000).toISOString(); }\nmsg.payload = p;\nmsg.headers = { 'Content-Type': 'application/json', 'Authorization': 'Token ' + env.get('TOKEN_SENSORES') };\nmsg.url = (env.get('URL_APP') || 'http://127.0.0.1:8000') + '/api/lecturas/';\nreturn msg;","outputs":1,"x":400,"y":120,"wires":[["post_api","alarma"]]},
+  {"id":"post_api","type":"http request","z":"tab_lacteos","name":"POST /api/lecturas/","method":"POST","ret":"obj","paytoqs":"ignore","url":"","x":640,"y":100,"wires":[["depurar"]]},
+  {"id":"alarma","type":"switch","z":"tab_lacteos","name":"T > 6 °C","property":"payload.t","rules":[{"t":"gt","v":"6","vt":"num"}],"checkall":"true","outputs":1,"x":620,"y":160,"wires":[["aviso"]]},
+  {"id":"aviso","type":"debug","z":"tab_lacteos","name":"Excursión térmica","active":true,"tosidebar":true,"complete":"payload","x":820,"y":160,"wires":[]},
+  {"id":"depurar","type":"debug","z":"tab_lacteos","name":"Respuesta API","active":true,"tosidebar":true,"complete":"payload","x":840,"y":100,"wires":[]}
+]

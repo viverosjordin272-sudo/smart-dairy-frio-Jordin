@@ -1,0 +1,67 @@
+{% extends "lacteos/base.html" %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+  <div><h4 class="mb-0">Lote {{ lote.codigo }}</h4><span class="text-muted">{{ lote.producto }} · GTIN {{ lote.producto.gtin }}</span></div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-secondary btn-sm" href="?recalcular=1"><i class="bi bi-arrow-repeat"></i> Recalcular vida útil</a>
+    <a class="btn btn-outline-success btn-sm" href="{% url 'lacteos:etiqueta' lote.codigo %}" target="_blank"><i class="bi bi-printer"></i> Etiquetas QR</a>
+    <a class="btn btn-outline-primary btn-sm" href="{% url 'procedencia' lote.codigo %}" target="_blank">Página pública</a>
+  </div>
+</div>
+<div class="row g-3 mt-1">
+  <div class="col-lg-4">
+    <div class="card"><div class="card-body text-center">
+      <div id="qr" class="d-inline-block"></div>
+      <div class="small mt-2 font-monospace">{{ lote.cadena_gs1 }}</div>
+      <div class="small text-muted text-break">{{ lote.url_procedencia }}</div>
+    </div></div>
+    <div class="card mt-3"><div class="card-header">Vida útil dinámica</div><div class="card-body">
+      <div class="display-6"><span class="badge text-bg-{{ lote.semaforo }}">{{ lote.vida_restante_dias|floatformat:1|default:"—" }} días</span></div>
+      <dl class="row small mb-0 mt-2">
+        <dt class="col-7">Vence (impreso)</dt><dd class="col-5">{{ lote.vencimiento_nominal|date:"d/m/Y" }}</dd>
+        <dt class="col-7">Vence (dinámico)</dt><dd class="col-5">{{ lote.vencimiento_dinamico|date:"d/m/Y H:i"|default:"—" }}</dd>
+        <dt class="col-7">Método</dt><dd class="col-5">{{ lote.metodo_vida }}</dd>
+        <dt class="col-7">Horas equivalentes a {{ lote.producto.temp_ref }} °C</dt><dd class="col-5">{{ lote.horas_equivalentes|floatformat:1 }}</dd>
+        <dt class="col-7">Horas fuera de rango</dt><dd class="col-5">{{ lote.resumen_termico.horas_fuera_rango|default:0 }}</dd>
+        <dt class="col-7">Excursiones</dt><dd class="col-5">{{ lote.resumen_termico.excursiones|default:0 }}</dd>
+        <dt class="col-7">T máx / media</dt><dd class="col-5">{{ lote.resumen_termico.temp_max|floatformat:1 }} / {{ lote.resumen_termico.temp_media|floatformat:1 }} °C</dd>
+        <dt class="col-7">Horas sin datos</dt><dd class="col-5">{{ lote.resumen_termico.horas_sin_datos|default:0 }}</dd>
+        <dt class="col-7">Stock</dt><dd class="col-5">{{ lote.stock }} u</dd>
+        <dt class="col-7">Rendimiento</dt><dd class="col-5">{{ lote.rendimiento_l_por_unidad|default:"—" }} L/u</dd>
+      </dl>
+    </div></div>
+  </div>
+  <div class="col-lg-8">
+    <div class="card"><div class="card-header">Historia térmica del lote</div><div class="card-body"><canvas id="gHist" height="110"></canvas></div></div>
+    <div class="card mt-3"><div class="card-header">Trazabilidad: animal → ordeño → entrega → lote → cliente</div><div class="card-body small">
+      <div class="row">
+        <div class="col-md-6"><b>Origen</b>
+          {% for e in tr.entregas %}<div class="border rounded p-2 mb-2"><b>{{ e.codigo }}</b> · {{ e.proveedor }} · {{ e.litros_usados|floatformat:0 }} L usados · {{ e.temperatura_llegada|default:"—" }} °C<br>
+            {% for o in e.ordenos %}<span class="badge text-bg-light border">🐄 {{ o.animal }} {{ o.litros }} L</span> {% empty %}<span class="text-muted">sin detalle de ordeño</span>{% endfor %}</div>
+          {% empty %}<p class="text-muted">Sin consumos registrados</p>{% endfor %}
+          {% if tr.origen_completo %}<span class="badge text-bg-success">Origen completo</span>{% else %}<span class="badge text-bg-warning">Origen incompleto</span>{% endif %}
+        </div>
+        <div class="col-md-6"><b>Destino</b>
+          {% for d in tr.despachos %}<div class="border rounded p-2 mb-2">{{ d.despacho }} → {{ d.cliente }} · {{ d.cantidad }} u · vida {{ d.vida_restante_al_despachar|floatformat:1 }} d</div>{% empty %}<p class="text-muted">Aún no despachado</p>{% endfor %}
+          <b>Etapas</b><ul class="mb-0">{% for e in tr.etapas %}<li>{{ e.etapa }} {% if e.sensor %}({{ e.sensor }}){% endif %}</li>{% endfor %}</ul>
+        </div>
+      </div>
+    </div></div>
+    <div class="card mt-3"><div class="card-header">Kárdex del lote</div><table class="table table-sm mb-0">
+      {% for mv in movimientos %}<tr><td>{{ mv.fecha|date:"d/m H:i" }}</td><td>{{ mv.get_tipo_display }}</td><td class="text-end">{{ mv.cantidad }}</td><td>{{ mv.referencia }}</td></tr>{% endfor %}
+    </table></div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+new QRCode(document.getElementById('qr'), {text: "{{ lote.url_procedencia|escapejs }}", width: 170, height: 170});
+const s = {{ serie|safe }};
+new Chart(gHist, {type:'line', data:{labels:s.map(p=>p.x), datasets:[
+  {label:'Temperatura °C', data:s.map(p=>p.y), borderColor:'#0d6efd', pointRadius:0, borderWidth:1.3},
+  {label:'Máximo {{ lote.producto.temp_max_almacen }} °C', data:s.map(()=> {{ lote.producto.temp_max_almacen }}), borderColor:'#dc3545', borderDash:[5,5], pointRadius:0, borderWidth:1}
+]}, options:{scales:{x:{ticks:{maxTicksLimit:10}}}}});
+</script>
+{% endblock %}

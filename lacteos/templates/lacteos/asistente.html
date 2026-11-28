@@ -1,0 +1,33 @@
+{% extends "lacteos/base.html" %}
+{% block contenido %}
+<h4>Chatbot y control por voz</h4>
+<div class="row g-3">
+  <div class="col-lg-7"><div class="card"><div class="card-body">
+    <div id="log2" class="border rounded p-2 mb-2" style="height:380px;overflow-y:auto"></div>
+    <div class="input-group"><input id="txt2" class="form-control" placeholder="Escribe o pulsa el micrófono">
+      <button class="btn btn-danger" id="mic2"><i class="bi bi-mic-fill"></i> Hablar</button>
+      <button class="btn btn-success" id="env2"><i class="bi bi-send"></i></button></div>
+    <div class="form-check mt-2"><input class="form-check-input" type="checkbox" id="leer" checked><label class="form-check-label small" for="leer">Leer las respuestas en voz alta</label></div>
+  </div></div></div>
+  <div class="col-lg-5"><div class="card"><div class="card-header">Comandos de ejemplo</div><ul class="list-group list-group-flush small" id="ejemplos">
+    <li class="list-group-item">temperatura de la cámara</li><li class="list-group-item">lotes en riesgo</li>
+    <li class="list-group-item">stock de yogur</li><li class="list-group-item">alertas abiertas</li>
+    <li class="list-group-item">litros recibidos hoy</li><li class="list-group-item">cuál es la merma</li>
+    <li class="list-group-item">pedidos pendientes</li><li class="list-group-item">abrir inventario</li>
+    <li class="list-group-item">ir a recepción guiada</li>
+  </ul><div class="card-footer small text-muted">La voz usa la Web Speech API (Chrome o Edge, en https o localhost). El chatbot solo consulta; las acciones (despachos) quedan como propuestas que aprueba una persona.</div></div></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function b2(t, q){ const d=document.createElement('div'); d.className = q==='u'?'burbuja-u':'burbuja-b'; d.textContent=t; log2.appendChild(d); log2.scrollTop=log2.scrollHeight; }
+async function p2(t, voz){ b2(t,'u'); const r = await fetch(URL_CHAT,{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':CSRF},body:JSON.stringify({mensaje:t})});
+  const d = await r.json(); b2(d.respuesta,'b'); if(leer.checked) hablar(d.respuesta); if(d.accion&&d.accion.navegar) setTimeout(()=>location=d.accion.navegar, 2000); }
+env2.onclick = () => { if(txt2.value.trim()){ p2(txt2.value.trim()); txt2.value=''; } };
+txt2.addEventListener('keydown', e => { if(e.key==='Enter') env2.click(); });
+document.querySelectorAll('#ejemplos li').forEach(li => { li.style.cursor='pointer'; li.onclick = () => p2(li.textContent); });
+mic2.onclick = function(){ if(!SR){ alert('Use Chrome o Edge'); return; } const rec = new SR(); rec.lang='es-EC'; this.classList.add('mic-activo');
+  rec.onresult = e => p2(e.results[0][0].transcript, true); rec.onend = () => this.classList.remove('mic-activo'); rec.start(); };
+b2('Hola, soy el asistente de Smart Dairy Frío. Di o escribe «ayuda».', 'b');
+</script>
+{% endblock %}

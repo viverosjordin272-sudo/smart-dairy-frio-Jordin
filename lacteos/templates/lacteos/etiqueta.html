@@ -1,0 +1,10 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Etiquetas {{ lote.codigo }}</title>
+<style>body{font-family:Arial,sans-serif} .et{display:inline-block;width:62mm;height:38mm;border:1px dashed #999;margin:2mm;padding:2mm;box-sizing:border-box;vertical-align:top}
+.et .qr{float:right} .et b{font-size:11pt} .et small{font-size:7pt;display:block} @media print{button{display:none}}</style></head>
+<body><button onclick="print()">Imprimir</button><br>
+{% for i in n %}<div class="et"><div class="qr" id="qr{{ forloop.counter }}"></div><b>{{ lote.producto.nombre }}</b>
+<small>Lote: {{ lote.codigo }}</small><small>Elab.: {{ lote.fecha_elaboracion|date:"d/m/Y" }}</small><small>Vence: {{ lote.vencimiento_nominal|date:"d/m/Y" }}</small>
+<small>Mantener de 0 a {{ lote.producto.temp_max_almacen }} °C</small><small style="font-family:monospace">{{ lote.cadena_gs1 }}</small></div>{% endfor %}
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script>{% for i in n %}new QRCode(document.getElementById('qr{{ forloop.counter }}'), {text:"{{ lote.url_procedencia|escapejs }}", width:80, height:80});{% endfor %}</script>
+</body></html>

@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Contrato «leche del centro experimental → planta de lácteos» v1.0",
+  "description": "POST /api/contratos/entrega-leche/ con token de alcance 'integracion'",
+  "type": "object",
+  "required": ["version", "tipo", "proveedor", "fecha_hora", "litros"],
+  "properties": {
+    "version": {"type": "string"},
+    "tipo": {"const": "entrega_leche"},
+    "proveedor": {"type": "string", "description": "Código del proveedor (HATO-UPEC, PROD-01…)"},
+    "fecha_hora": {"type": "string", "format": "date-time"},
+    "litros": {"type": "number", "exclusiveMinimum": 0, "maximum": 20000},
+    "temperatura_c": {"type": "number"},
+    "sensor_tanque": {"type": "string"},
+    "ordenos": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["animal", "litros"],
+        "properties": {
+          "animal": {"type": "string"},
+          "fecha_hora": {"type": "string", "format": "date-time"},
+          "turno": {"enum": ["am", "pm"]},
+          "litros": {"type": "number"}
+        }
+      }
+    }
+  },
+  "examples": [{
+    "version": "1.0", "tipo": "entrega_leche", "proveedor": "HATO-UPEC",
+    "fecha_hora": "2026-11-25T07:00:00-05:00", "litros": 196.5, "temperatura_c": 4.1, "sensor_tanque": "TQ-01",
+    "ordenos": [{"animal": "EC-UPEC-001", "fecha_hora": "2026-11-25T06:00:00-05:00", "turno": "am", "litros": 9.2}]
+  }]
+}

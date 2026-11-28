@@ -1,0 +1,70 @@
+### Pruebas de la API con la extensión REST Client de VS Code (clic en "Send Request")
+### Copie las claves que imprime `python manage.py cargar_demo`
+@url = http://127.0.0.1:8000
+@tokSensores = PEGUE_TOKEN_node-red-sensores
+@tokIntegracion = PEGUE_TOKEN_n8n-odoo
+@tokAgente = PEGUE_TOKEN_agente-mcp
+@tokBI = PEGUE_TOKEN_power-bi
+
+### Salud
+GET {{url}}/api/salud/
+
+### Lectura de sensor (formato ESP32 / Node-RED)
+POST {{url}}/api/lecturas/
+Authorization: Token {{tokSensores}}
+Content-Type: application/json
+
+{"sensor": "CAM-01", "t": 4.3, "h": 81}
+
+### Lectura con formato tipo Vento (device / temperature)
+POST {{url}}/api/lecturas/
+Authorization: Token {{tokSensores}}
+Content-Type: application/json
+
+{"device": "smart-dairy-frio", "temperature": 9.4}
+
+### Contrato «leche del centro → planta»
+POST {{url}}/api/contratos/entrega-leche/
+Authorization: Token {{tokIntegracion}}
+Content-Type: application/json
+
+{"version": "1.0", "tipo": "entrega_leche", "proveedor": "HATO-UPEC", "fecha_hora": "2026-11-25T07:00:00-05:00",
+ "litros": 18.4, "temperatura_c": 4.1, "sensor_tanque": "TQ-01",
+ "ordenos": [{"animal": "EC-UPEC-001", "turno": "am", "litros": 9.2}, {"animal": "EC-UPEC-002", "turno": "am", "litros": 9.2}]}
+
+### Pedido desde Odoo eCommerce / n8n
+POST {{url}}/api/pedidos/
+Authorization: Token {{tokIntegracion}}
+Content-Type: application/json
+
+{"cliente": "CLI-ONLINE", "canal": "ecommerce", "referencia": "S00042", "lineas": [{"producto": "LP1L", "cantidad": 12}, {"producto": "YG1L", "cantidad": 4}]}
+
+### Agente: pedidos pendientes
+GET {{url}}/api/agente/pedidos/
+Authorization: Token {{tokAgente}}
+
+### Agente: inventario FEFO dinámico
+GET {{url}}/api/agente/inventario/?producto=LP1L
+Authorization: Token {{tokAgente}}
+
+### Agente: proponer despacho (queda pendiente de aprobación)
+POST {{url}}/api/agente/propuestas/
+Authorization: Token {{tokAgente}}
+Content-Type: application/json
+
+{"pedido": "PD-AAAAMMDD-001"}
+
+### Prueba de seguridad: el token de sensores NO puede proponer despachos (debe dar 403)
+POST {{url}}/api/agente/propuestas/
+Authorization: Token {{tokSensores}}
+Content-Type: application/json
+
+{"pedido": "PD-AAAAMMDD-001"}
+
+### Indicadores
+GET {{url}}/api/kpis/?dias=30
+Authorization: Token {{tokBI}}
+
+### Exportación para Power BI
+GET {{url}}/api/export/lotes.csv
+Authorization: Token {{tokBI}}

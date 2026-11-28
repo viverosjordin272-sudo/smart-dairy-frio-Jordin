@@ -1,0 +1,27 @@
+{% extends "lacteos/base.html" %}
+{% block contenido %}
+<h4>Entrega {{ e.codigo }} <span class="badge text-bg-secondary">{{ e.get_estado_display }}</span></h4>
+<div class="row g-3">
+  <div class="col-lg-5"><div class="card"><div class="card-body">
+    <dl class="row mb-0 small">
+      <dt class="col-5">Proveedor</dt><dd class="col-7">{{ e.proveedor }}</dd>
+      <dt class="col-5">Llegada</dt><dd class="col-7">{{ e.fecha_hora_llegada }}</dd>
+      <dt class="col-5">Litros</dt><dd class="col-7">{{ e.litros }}</dd>
+      <dt class="col-5">T llegada</dt><dd class="col-7">{{ e.temperatura_llegada|default:"—" }} °C</dd>
+      <dt class="col-5">Ordeños</dt><dd class="col-7">{% for o in e.ordenos.all %}{{ o.animal.codigo }} ({{ o.litros }} L){% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</dd>
+    </dl>
+    {% if e.estado == "recibida" %}
+    <form method="post" action="{% url 'lacteos:entrega_decidir' e.pk %}" class="mt-3">{% csrf_token %}
+      <input name="motivo" class="form-control form-control-sm mb-2" placeholder="Motivo (si rechaza)">
+      <button name="decision" value="aceptar" class="btn btn-success btn-sm">Aceptar</button>
+      <button name="decision" value="rechazar" class="btn btn-danger btn-sm">Rechazar</button>
+    </form>{% endif %}
+  </div></div>
+  <div class="card mt-3"><div class="card-header">Análisis registrados</div><ul class="list-group list-group-flush">
+    {% for a in e.analisis.all %}<li class="list-group-item small">{{ a.fecha|date:"d/m H:i" }} · grasa {{ a.grasa_pct|default:"—" }} % · acidez {{ a.acidez_dornic|default:"—" }} °D · densidad {{ a.densidad|default:"—" }} · {% if a.aprobado %}<span class="text-success">apto</span>{% else %}<span class="text-danger">no apto</span>{% endif %}</li>{% empty %}<li class="list-group-item text-muted">Sin análisis</li>{% endfor %}
+  </ul></div></div>
+  <div class="col-lg-7"><div class="card"><div class="card-header">Nuevo análisis de calidad</div><div class="card-body">
+    <form method="post">{% csrf_token %}<div class="row">{% for f in form.visible_fields %}<div class="col-md-4">{% include "lacteos/_campo.html" %}</div>{% endfor %}</div><button class="btn btn-success">Guardar análisis</button></form>
+  </div></div></div>
+</div>
+{% endblock %}

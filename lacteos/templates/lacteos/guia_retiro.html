@@ -1,0 +1,24 @@
+{% extends "lacteos/base.html" %}
+{% block contenido %}
+<h4><i class="bi bi-exclamation-octagon"></i> Agente guiado: retiro de lote</h4>
+{% if not retiro %}
+<div class="card" style="max-width:640px"><div class="card-body">
+  <p class="text-muted">1) Seleccione el lote afectado. El agente identifica de inmediato los clientes que lo recibieron, el origen y el stock en planta, y empieza a medir el tiempo de retiro.</p>
+  <form method="post">{% csrf_token %}<input type="hidden" name="iniciar" value="1">{% include "lacteos/_campos.html" %}<button class="btn btn-danger">Iniciar retiro</button></form>
+</div></div>
+{% else %}
+<div class="alert alert-danger">Retiro en curso del lote <b>{{ retiro.lote }}</b> desde {{ retiro.inicio|date:"d/m H:i:s" }} · <span id="t">0</span> min {% if retiro.es_simulacro %}(simulacro){% endif %}</div>
+<div class="row g-3">
+  <div class="col-lg-6"><div class="card"><div class="card-header">2) Contactar a estos clientes</div><ul class="list-group list-group-flush">
+    {% for d in tr.despachos %}<li class="list-group-item"><input type="checkbox" class="form-check-input me-2"> <b>{{ d.cliente }}</b> ({{ d.tipo_cliente }}) · {{ d.cantidad }} u · despacho {{ d.despacho }}</li>{% empty %}<li class="list-group-item text-muted">El lote no salió de planta</li>{% endfor %}
+    <li class="list-group-item"><input type="checkbox" class="form-check-input me-2"> Retener stock en planta: <b>{{ tr.stock }} u</b></li>
+  </ul></div></div>
+  <div class="col-lg-6"><div class="card"><div class="card-header">Origen del lote</div><div class="card-body small">
+    {% for e in tr.entregas %}<div>{{ e.codigo }} · {{ e.proveedor }} · {{ e.litros_usados|floatformat:0 }} L</div>{% endfor %}
+    <div class="mt-1">Animales: {% for a in tr.animales %}{{ a.codigo }} {% empty %}—{% endfor %}</div></div></div>
+  <div class="card mt-3"><div class="card-header">3) Cerrar retiro</div><div class="card-body">
+    <form method="post">{% csrf_token %}<input type="hidden" name="cerrar" value="1"><label class="small">Unidades recuperadas</label><input name="unidades" type="number" min="0" class="form-control mb-2"><button class="btn btn-success">Cerrar y registrar tiempo</button></form></div></div></div>
+</div>
+<script>const ini = new Date("{{ retiro.inicio.isoformat }}"); setInterval(()=>{ document.getElementById('t').textContent = ((Date.now()-ini)/60000).toFixed(1); }, 1000);</script>
+{% endif %}
+{% endblock %}

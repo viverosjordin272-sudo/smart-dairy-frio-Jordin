@@ -1,0 +1,59 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "1. Crear entorno virtual e instalar",
+      "type": "shell",
+      "windows": { "command": "python -m venv .venv; .\\.venv\\Scripts\\python -m pip install --upgrade pip; .\\.venv\\Scripts\\pip install -r requirements.txt" },
+      "linux": { "command": "python3 -m venv .venv && ./.venv/bin/pip install --upgrade pip && ./.venv/bin/pip install -r requirements.txt" },
+      "osx": { "command": "python3 -m venv .venv && ./.venv/bin/pip install --upgrade pip && ./.venv/bin/pip install -r requirements.txt" },
+      "problemMatcher": []
+    },
+    {
+      "label": "2. Migraciones (makemigrations + migrate)",
+      "type": "shell",
+      "command": "python manage.py makemigrations core lacteos && python manage.py migrate",
+      "windows": { "command": "python manage.py makemigrations core lacteos; python manage.py migrate" },
+      "problemMatcher": []
+    },
+    {
+      "label": "3. Cargar datos de demostración",
+      "type": "shell",
+      "command": "python manage.py cargar_demo --limpiar",
+      "problemMatcher": []
+    },
+    {
+      "label": "4. Ejecutar servidor",
+      "type": "shell",
+      "command": "python manage.py runserver 0.0.0.0:8000",
+      "isBackground": true,
+      "problemMatcher": []
+    },
+    {
+      "label": "Pruebas del núcleo (sin Django)",
+      "type": "shell",
+      "command": "python -m unittest lacteos.nucleo.test_nucleo -v",
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "Pruebas Django",
+      "type": "shell",
+      "command": "python manage.py test lacteos -v 2",
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "Entrenar modelo de vida útil (F8)",
+      "type": "shell",
+      "command": "python manage.py entrenar_vida_util",
+      "problemMatcher": []
+    },
+    {
+      "label": "Exportar CSV para Power BI",
+      "type": "shell",
+      "command": "python manage.py exportar_powerbi",
+      "problemMatcher": []
+    }
+  ]
+}

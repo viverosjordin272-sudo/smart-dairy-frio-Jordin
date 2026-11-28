@@ -1,0 +1,34 @@
+{
+  "caracteristicas": [
+    "horas_desde_elaboracion",
+    "fraccion_cinetica",
+    "horas_fuera_rango",
+    "grados_hora_sobre_ref",
+    "temp_max",
+    "temp_media",
+    "horas_acopio_sobre_6",
+    "producto_leche",
+    "producto_yogur",
+    "producto_queso"
+  ],
+  "coeficientes": [
+    -0.04644631587731399,
+    -0.5263842673821614,
+    0.12637366913294887,
+    -0.045134465146652425,
+    -0.046755762912836875,
+    -0.42858312820594124,
+    -0.07727800899863173,
+    -4.741001041160319,
+    5.108050942513065,
+    -0.36704990135279963
+  ],
+  "intercepto": 17.39886166120096,
+  "metricas": {
+    "n_entrenamiento": 34,
+    "n_prueba": 12,
+    "mae_ml_dias": 0.541,
+    "mae_cinetico_dias": 0.965,
+    "r2_prueba": 0.963
+  }
+}

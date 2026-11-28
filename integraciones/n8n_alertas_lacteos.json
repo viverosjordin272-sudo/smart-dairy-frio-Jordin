@@ -1,0 +1,17 @@
+{
+  "name": "Smart Dairy Frío · alertas de vencimiento y frío",
+  "nodes": [
+    {"parameters": {"rule": {"interval": [{"field": "minutes", "minutesInterval": 15}]}}, "name": "Cada 15 min", "type": "n8n-nodes-base.scheduleTrigger", "typeVersion": 1.2, "position": [200, 300]},
+    {"parameters": {"url": "={{$env.URL_APP}}/api/alertas/?abiertas=1&no_notificadas=1", "sendHeaders": true, "headerParameters": {"parameters": [{"name": "Authorization", "value": "=Token {{$env.TOKEN_N8N}}"}]}, "options": {}}, "name": "Leer alertas", "type": "n8n-nodes-base.httpRequest", "typeVersion": 4.2, "position": [420, 300]},
+    {"parameters": {"fieldToSplitOut": "alertas", "options": {}}, "name": "Una por alerta", "type": "n8n-nodes-base.splitOut", "typeVersion": 1, "position": [640, 300]},
+    {"parameters": {"fromEmail": "planta.lacteos@upec.edu.ec", "toEmail": "responsable.lacteos@upec.edu.ec", "subject": "=[Lácteos UPEC] {{$json.tipo}}: {{$json.lote || $json.sensor}}", "text": "={{$json.mensaje}}\nFecha: {{$json.fecha}}\nRevisar: {{$env.URL_APP}}/alertas/", "options": {}}, "name": "Enviar correo", "type": "n8n-nodes-base.emailSend", "typeVersion": 2.1, "position": [860, 300]},
+    {"parameters": {"method": "POST", "url": "={{$env.URL_APP}}/api/alertas/{{$('Una por alerta').item.json.id}}/notificada/", "sendHeaders": true, "headerParameters": {"parameters": [{"name": "Authorization", "value": "=Token {{$env.TOKEN_N8N}}"}]}, "options": {}}, "name": "Marcar notificada", "type": "n8n-nodes-base.httpRequest", "typeVersion": 4.2, "position": [1080, 300]}
+  ],
+  "connections": {
+    "Cada 15 min": {"main": [[{"node": "Leer alertas", "type": "main", "index": 0}]]},
+    "Leer alertas": {"main": [[{"node": "Una por alerta", "type": "main", "index": 0}]]},
+    "Una por alerta": {"main": [[{"node": "Enviar correo", "type": "main", "index": 0}]]},
+    "Enviar correo": {"main": [[{"node": "Marcar notificada", "type": "main", "index": 0}]]}
+  },
+  "settings": {"executionOrder": "v1"}
+}

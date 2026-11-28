@@ -1,0 +1,1 @@
+<div class="mb-2">{% if f.widget_type == 'checkbox' or f.widget_type == 'nullboolean' %}<label class="form-label small mb-0">{{ f.label }}</label>{{ f }}{% else %}<label class="form-label small mb-0" for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}{% endif %}{% for e in f.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>

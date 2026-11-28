@@ -1,0 +1,41 @@
+{% extends "lacteos/base.html" %}
+{% block contenido %}
+<h4 class="mb-3">Tablero de la cadena láctea <small class="text-muted fs-6">últimos {{ k.periodo_dias }} días</small></h4>
+<div class="row g-3 mb-3">
+  {% with a=k.abastecimiento r=k.recepcion p=k.produccion s=k.almacenamiento d=k.distribucion t=k.transporte c=k.cliente %}
+  <div class="col-6 col-xl-3"><div class="card kpi"><div class="card-body"><div class="text-muted small">1. Litros recibidos</div><div class="valor">{{ a.litros_recibidos|floatformat:0 }}</div><small>{{ a.entregas }} entregas</small></div></div></div>
+  <div class="col-6 col-xl-3"><div class="card kpi"><div class="card-body"><div class="text-muted small">2. Rechazo en recepción</div><div class="valor">{{ r.rechazo_pct|default_if_none:"—" }} %</div><small>Recepción: {{ r.tiempo_recepcion_min|default_if_none:"—" }} min</small></div></div></div>
+  <div class="col-6 col-xl-3"><div class="card kpi"><div class="card-body"><div class="text-muted small">3. Producción</div><div class="valor">{{ p.unidades_producidas }}</div><small>Plan: {{ p.cumplimiento_plan_pct|default_if_none:"—" }} % · {{ p.litros_por_unidad|default_if_none:"—" }} L/u</small></div></div></div>
+  <div class="col-6 col-xl-3"><div class="card kpi" style="border-color:#dc3545"><div class="card-body"><div class="text-muted small">4. Merma por vencimiento</div><div class="valor">{{ s.merma_pct|default_if_none:"—" }} %</div><small>Exactitud inv.: {{ s.exactitud_inventario_pct|default_if_none:"—" }} %</small></div></div></div>
+  <div class="col-6 col-xl-3"><div class="card kpi" style="border-color:#0d6efd"><div class="card-body"><div class="text-muted small">5. Pedido perfecto</div><div class="valor">{{ d.pedido_perfecto_pct|default_if_none:"—" }} %</div><small>Ciclo: {{ d.ciclo_pedido_h|default_if_none:"—" }} h</small></div></div></div>
+  <div class="col-6 col-xl-3"><div class="card kpi" style="border-color:#0d6efd"><div class="card-body"><div class="text-muted small">6. Entregas a tiempo</div><div class="valor">{{ t.entregas_a_tiempo_pct|default_if_none:"—" }} %</div><small>{{ t.km }} km · ${{ t.costo_por_entrega|default_if_none:"—" }}/entrega · {{ t.co2_kg }} kg CO₂</small></div></div></div>
+  <div class="col-6 col-xl-3"><div class="card kpi" style="border-color:#6f42c1"><div class="card-body"><div class="text-muted small">7. Reclamos / devoluciones</div><div class="valor">{{ c.reclamos }} / {{ c.devoluciones_unidades }}</div><small>Retiro: {{ c.tiempo_retiro_min|default_if_none:"—" }} min</small></div></div></div>
+  <div class="col-6 col-xl-3"><div class="card kpi" style="border-color:#fd7e14"><div class="card-body"><div class="text-muted small">Cámara</div><div class="valor">{{ s.lotes_en_riesgo }} <small class="fs-6">lotes en riesgo</small></div><small>{{ s.unidades_en_stock }} u en {{ s.lotes_con_stock }} lotes · {{ s.excursiones }} excursiones</small></div></div></div>
+  {% endwith %}
+</div>
+<div class="row g-3">
+  <div class="col-lg-8"><div class="card"><div class="card-header">Temperatura últimas 48 h (tanque y cámara)</div><div class="card-body"><canvas id="gTemp" height="120"></canvas></div></div>
+    <div class="card mt-3"><div class="card-header">Litros recibidos por día</div><div class="card-body"><canvas id="gLitros" height="90"></canvas></div></div></div>
+  <div class="col-lg-4">
+    <div class="card mb-3"><div class="card-header">Sensores</div><ul class="list-group list-group-flush">
+      {% for s in sensores %}<li class="list-group-item d-flex justify-content-between"><span><i class="bi bi-circle-fill {% if s.en_linea %}text-success{% else %}text-secondary{% endif %}"></i> {{ s.nombre }}</span><b>{{ s.ultima_temperatura|floatformat:1|default:"—" }} °C</b></li>{% endfor %}
+    </ul></div>
+    <div class="card mb-3"><div class="card-header">Lotes en riesgo (FEFO dinámico)</div><ul class="list-group list-group-flush">
+      {% for l in riesgo %}<li class="list-group-item d-flex justify-content-between"><a href="{% url 'lacteos:lote' l.codigo %}">{{ l.codigo }}</a><span class="badge text-bg-{{ l.semaforo }}">{{ l.vida_restante_dias|floatformat:1 }} d</span></li>{% empty %}<li class="list-group-item text-muted">Sin lotes en riesgo</li>{% endfor %}
+    </ul></div>
+    <div class="card"><div class="card-header">Alertas abiertas</div><ul class="list-group list-group-flush">
+      {% for a in alertas %}<li class="list-group-item small"><span class="badge text-bg-{{ a.nivel }}">{{ a.get_tipo_display }}</span> {{ a.mensaje }}</li>{% empty %}<li class="list-group-item text-muted">Sin alertas</li>{% endfor %}
+    </ul></div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+const series = {{ series|safe }}; const colores = ['#0d6efd','#198754','#fd7e14','#6f42c1'];
+const ds = Object.entries(series).map(([n, p], i) => ({label:n, data:p, borderColor:colores[i%4], pointRadius:0, borderWidth:1.5, tension:.2}));
+new Chart(gTemp, {type:'line', data:{datasets:ds}, options:{parsing:{xAxisKey:'x',yAxisKey:'y'}, scales:{x:{type:'category', labels:[...new Set(ds.flatMap(d=>d.data.map(p=>p.x)))].sort(), ticks:{maxTicksLimit:10}}, y:{title:{display:true,text:'°C'}}}}});
+const lit = {{ litros|safe }};
+new Chart(gLitros, {type:'bar', data:{labels:lit.map(p=>p.x), datasets:[{label:'Litros', data:lit.map(p=>p.y), backgroundColor:'#0b5d3b'}]}, options:{plugins:{legend:{display:false}}}});
+</script>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "lacteos/base.html" %}
+{% block contenido %}
+<div class="d-flex justify-content-between"><h4>Reclamos, devoluciones y retiros</h4><a href="{% url 'lacteos:guia_retiro' %}" class="btn btn-danger btn-sm"><i class="bi bi-exclamation-octagon"></i> Retiro guiado</a></div>
+<div class="row g-3">
+  <div class="col-lg-4"><div class="card"><div class="card-body"><form method="post">{% csrf_token %}{% include "lacteos/_campos.html" %}<button class="btn btn-success w-100">Registrar</button></form></div></div></div>
+  <div class="col-lg-8">
+    <div class="card"><table class="table table-sm mb-0"><thead class="table-light"><tr><th>Código</th><th>Fecha</th><th>Cliente</th><th>Lote</th><th>Tipo</th><th>Motivo</th><th>Cant.</th><th>Estado</th></tr></thead>
+      {% for f in filas %}<tr>{% for c in f %}<td>{{ c|default_if_none:"—" }}</td>{% endfor %}</tr>{% empty %}<tr><td colspan="8" class="text-muted">Sin registros</td></tr>{% endfor %}</table></div>
+    <div class="card mt-3"><div class="card-header">Retiros de lote</div><table class="table table-sm mb-0">
+      {% for r in retiros %}<tr><td>{{ r.lote }}</td><td>{{ r.motivo }}</td><td>{{ r.inicio|date:"d/m H:i" }}</td><td>{{ r.minutos|default:"en curso" }} min</td><td>{{ r.unidades_recuperadas }} u</td><td>{{ r.es_simulacro|yesno:"Simulacro,Real" }}</td></tr>{% empty %}<tr><td class="text-muted">Sin retiros</td></tr>{% endfor %}</table></div>
+  </div>
+</div>
+{% endblock %}

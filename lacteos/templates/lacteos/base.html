@@ -1,0 +1,128 @@
+{% load static %}<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block titulo %}Smart Dairy Frío{% endblock %} · Lácteos UPEC</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+<style>
+  :root { --upec:#0b5d3b; --frio:#0d6efd; }
+  body { background:#f4f7f6; }
+  .sidebar { width:235px; min-height:100vh; background:#0f2f24; }
+  .sidebar a { color:#cfe3da; text-decoration:none; display:block; padding:.42rem 1rem; font-size:.92rem; border-radius:.4rem; }
+  .sidebar a:hover, .sidebar a.activo { background:#1b4d3b; color:#fff; }
+  .sidebar .grupo { color:#7fa595; font-size:.7rem; text-transform:uppercase; letter-spacing:.08em; padding:.8rem 1rem .2rem; }
+  .kpi { border:0; border-left:4px solid var(--upec); }
+  .kpi .valor { font-size:1.6rem; font-weight:700; }
+  #chat-flotante { position:fixed; right:18px; bottom:18px; z-index:1050; width:360px; max-width:92vw; }
+  #chat-log { height:300px; overflow-y:auto; font-size:.9rem; }
+  .burbuja-u { background:#e7f1ff; border-radius:12px; padding:.4rem .7rem; margin:.25rem 0 .25rem 2.5rem; }
+  .burbuja-b { background:#eef7f2; border-radius:12px; padding:.4rem .7rem; margin:.25rem 2.5rem .25rem 0; }
+  .mic-activo { animation: pulso 1s infinite; }
+  @keyframes pulso { 50% { box-shadow:0 0 0 8px rgba(220,53,69,.25);} }
+  table td, table th { vertical-align: middle; }
+</style>
+{% block head %}{% endblock %}
+</head>
+<body>
+<div class="d-flex">
+  <nav class="sidebar p-2 d-none d-md-block">
+    <div class="text-white fw-bold px-3 py-2"><i class="bi bi-snow2"></i> Smart Dairy Frío<br><small class="text-white-50 fw-normal">Lácteos UPEC · Grupo 1</small></div>
+    <a href="{% url 'lacteos:tablero' %}"><i class="bi bi-speedometer2"></i> Tablero</a>
+    <div class="grupo">1–2 Abastecimiento y recepción</div>
+    <a href="{% url 'lacteos:ordenos' %}"><i class="bi bi-droplet"></i> Ordeños</a>
+    <a href="{% url 'lacteos:entregas' %}"><i class="bi bi-truck-flatbed"></i> Entregas de leche</a>
+    <a href="{% url 'lacteos:guia_recepcion' %}"><i class="bi bi-robot"></i> Recepción guiada</a>
+    <div class="grupo">3–4 Producción y almacén</div>
+    <a href="{% url 'lacteos:lotes' %}"><i class="bi bi-box-seam"></i> Órdenes y lotes</a>
+    <a href="{% url 'lacteos:inventario' %}"><i class="bi bi-thermometer-snow"></i> Inventario FEFO dinámico</a>
+    <a href="{% url 'lacteos:sensores' %}"><i class="bi bi-cpu"></i> Sensores IoT</a>
+    <div class="grupo">5–6 Distribución y transporte</div>
+    <a href="{% url 'lacteos:pedidos' %}"><i class="bi bi-cart"></i> Pedidos</a>
+    <a href="{% url 'lacteos:propuestas' %}"><i class="bi bi-person-check"></i> Agente de despacho</a>
+    <a href="{% url 'lacteos:despachos' %}"><i class="bi bi-geo-alt"></i> Despachos y GPS</a>
+    <a href="{% url 'lacteos:mapa' %}"><i class="bi bi-map"></i> Mapa GIS</a>
+    <div class="grupo">7 Cliente y trazabilidad</div>
+    <a href="{% url 'lacteos:trazabilidad' %}"><i class="bi bi-qr-code-scan"></i> Trazabilidad</a>
+    <a href="{% url 'lacteos:reclamos' %}"><i class="bi bi-arrow-return-left"></i> Reclamos y retiros</a>
+    <a href="{% url 'lacteos:guia_retiro' %}"><i class="bi bi-exclamation-octagon"></i> Retiro guiado</a>
+    <div class="grupo">Inteligencia y validación</div>
+    <a href="{% url 'lacteos:asistente' %}"><i class="bi bi-chat-dots"></i> Chatbot y voz</a>
+    <a href="{% url 'lacteos:analitica' %}"><i class="bi bi-graph-up"></i> Analítica</a>
+    <a href="{% url 'lacteos:experimentos' %}"><i class="bi bi-clipboard-data"></i> Experimentos E1–E3 y SUS</a>
+    <a href="{% url 'lacteos:alertas' %}"><i class="bi bi-bell"></i> Alertas {% if ALERTAS_ABIERTAS %}<span class="badge text-bg-danger">{{ ALERTAS_ABIERTAS }}</span>{% endif %}</a>
+    <a href="{% url 'lacteos:auditoria' %}"><i class="bi bi-shield-check"></i> Auditoría</a>
+    <a href="/admin/"><i class="bi bi-gear"></i> Administración</a>
+  </nav>
+  <main class="flex-grow-1 p-3 p-lg-4" style="min-width:0">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <div class="d-md-none fw-bold"><i class="bi bi-snow2"></i> Smart Dairy Frío</div>
+      <div class="ms-auto d-flex gap-2 align-items-center">
+        <button id="btn-voz" class="btn btn-sm btn-outline-danger" title="Control por voz"><i class="bi bi-mic"></i> Voz</button>
+        <span class="small text-muted">{{ user.username }}</span>
+        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary">Salir</button></form>
+      </div>
+    </div>
+    {% for msg in messages %}<div class="alert alert-{% if msg.tags == 'error' %}danger{% else %}{{ msg.tags }}{% endif %} py-2">{{ msg }}</div>{% endfor %}
+    {% block contenido %}{% endblock %}
+  </main>
+</div>
+
+<div id="chat-flotante">
+  <div class="card shadow d-none" id="chat-panel">
+    <div class="card-header d-flex justify-content-between align-items-center py-2">
+      <span><i class="bi bi-robot"></i> Asistente {% if LLM_ACTIVO %}<span class="badge text-bg-info">LLM</span>{% endif %}</span>
+      <button class="btn-close" onclick="toggleChat()"></button>
+    </div>
+    <div class="card-body p-2" id="chat-log"></div>
+    <div class="card-footer p-2">
+      <div class="input-group input-group-sm">
+        <input id="chat-txt" class="form-control" placeholder="Pregunta o di «ayuda»…">
+        <button class="btn btn-outline-danger" id="chat-mic" title="Hablar"><i class="bi bi-mic"></i></button>
+        <button class="btn btn-success" onclick="enviarChat()"><i class="bi bi-send"></i></button>
+      </div>
+    </div>
+  </div>
+  <button class="btn btn-success rounded-circle shadow float-end mt-2" style="width:56px;height:56px" onclick="toggleChat()"><i class="bi bi-chat-dots fs-4"></i></button>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+const CSRF = "{{ csrf_token }}";
+const URL_CHAT = "{% url 'lacteos:asistente_api' %}";
+function toggleChat(){ document.getElementById('chat-panel').classList.toggle('d-none'); }
+function burbuja(txt, quien){
+  const log = document.getElementById('chat-log'); const d = document.createElement('div');
+  d.className = quien === 'u' ? 'burbuja-u' : 'burbuja-b'; d.textContent = txt; log.appendChild(d); log.scrollTop = log.scrollHeight;
+}
+function hablar(txt){
+  if(!('speechSynthesis' in window)) return;
+  const u = new SpeechSynthesisUtterance(txt); u.lang = 'es-ES'; speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+async function preguntar(texto, porVoz){
+  burbuja(texto, 'u');
+  const r = await fetch(URL_CHAT, {method:'POST', headers:{'Content-Type':'application/json','X-CSRFToken':CSRF}, body:JSON.stringify({mensaje:texto})});
+  const d = await r.json(); burbuja(d.respuesta, 'b'); if(porVoz) hablar(d.respuesta);
+  if(d.accion && d.accion.navegar){ setTimeout(()=>{ window.location = d.accion.navegar; }, porVoz ? 1800 : 900); }
+  return d;
+}
+function enviarChat(){ const i = document.getElementById('chat-txt'); if(i.value.trim()){ preguntar(i.value.trim(), false); i.value=''; } }
+document.getElementById('chat-txt').addEventListener('keydown', e => { if(e.key === 'Enter') enviarChat(); });
+// Control por voz (Web Speech API: Chrome/Edge). Requiere https o localhost.
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+function escuchar(boton){
+  if(!SR){ alert('Tu navegador no admite reconocimiento de voz. Usa Chrome o Edge.'); return; }
+  const rec = new SR(); rec.lang = 'es-EC'; rec.interimResults = false; rec.maxAlternatives = 1;
+  boton.classList.add('mic-activo');
+  rec.onresult = e => { const t = e.results[0][0].transcript; document.getElementById('chat-panel').classList.remove('d-none'); preguntar(t, true); };
+  rec.onerror = e => burbuja('Error de voz: ' + e.error, 'b');
+  rec.onend = () => boton.classList.remove('mic-activo');
+  rec.start();
+}
+document.getElementById('btn-voz').onclick = function(){ escuchar(this); };
+document.getElementById('chat-mic').onclick = function(){ escuchar(this); };
+document.querySelectorAll('.sidebar a').forEach(a => { if(a.getAttribute('href') === location.pathname) a.classList.add('activo'); });
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

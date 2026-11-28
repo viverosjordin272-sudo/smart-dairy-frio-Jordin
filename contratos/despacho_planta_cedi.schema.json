@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Contrato común «despacho de planta → recepción en CEDI» v1.0",
+  "description": "La planta lo envía al CEDI (Proyecto 7) al aprobar un despacho. También: GET /api/despachos/<codigo>/contrato/",
+  "type": "object",
+  "required": ["version", "tipo", "planta", "id_despacho", "fecha_despacho", "lineas"],
+  "properties": {
+    "version": {"type": "string"},
+    "tipo": {"const": "despacho_planta_cedi"},
+    "planta": {"type": "string"},
+    "id_despacho": {"type": "string"},
+    "sscc": {"type": "string", "pattern": "^[0-9]{18}$"},
+    "fecha_despacho": {"type": "string", "format": "date-time"},
+    "transporte": {
+      "type": "object",
+      "properties": {
+        "vehiculo": {"type": ["string", "null"]},
+        "refrigerado": {"type": ["boolean", "null"]},
+        "temperatura_max_transito_c": {"type": ["number", "null"]}
+      }
+    },
+    "lineas": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["gtin", "lote", "cantidad", "fecha_vencimiento"],
+        "properties": {
+          "gtin": {"type": "string", "pattern": "^[0-9]{14}$"},
+          "producto": {"type": "string"},
+          "lote": {"type": "string"},
+          "cantidad": {"type": "integer", "minimum": 1},
+          "unidad": {"type": "string"},
+          "fecha_elaboracion": {"type": "string", "format": "date"},
+          "fecha_vencimiento": {"type": "string", "format": "date"},
+          "vida_restante_dias": {"type": ["number", "null"]},
+          "fecha_vencimiento_dinamica": {"type": ["string", "null"]},
+          "temperatura_almacenamiento_c": {"type": "object"},
+          "url_procedencia": {"type": "string", "format": "uri"}
+        }
+      }
+    }
+  }
+}

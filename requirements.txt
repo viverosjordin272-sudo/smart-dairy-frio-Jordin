@@ -1,0 +1,14 @@
+# Núcleo del aplicativo
+Django>=5.0,<6.0
+# Base de datos oficial del proyecto (opcional para desarrollo; por defecto SQLite)
+mysqlclient>=2.2 ; platform_system != "Emscripten"
+# Analítica y modelo de vida útil (fase F8)
+numpy>=1.26
+pandas>=2.1
+scikit-learn>=1.4
+scipy>=1.11
+# Capa físico-digital (suscriptor MQTT, alternativa a Node-RED)
+paho-mqtt>=2.0
+# Producción (despliegue)
+gunicorn>=22.0 ; platform_system != "Windows"
+whitenoise>=6.6

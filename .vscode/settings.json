@@ -1,0 +1,20 @@
+{
+  "python.defaultInterpreterPath": "${workspaceFolder}/.venv/Scripts/python.exe",
+  "python.terminal.activateEnvironment": true,
+  "python.testing.unittestEnabled": true,
+  "python.testing.unittestArgs": ["-v", "-s", "lacteos/nucleo", "-p", "test_*.py"],
+  "python.analysis.extraPaths": ["${workspaceFolder}"],
+  "files.associations": {
+    "**/templates/**/*.html": "django-html",
+    "*.ino": "cpp"
+  },
+  "emmet.includeLanguages": { "django-html": "html" },
+  "[python]": { "editor.formatOnSave": false, "editor.rulers": [120] },
+  "files.exclude": { "**/__pycache__": true, "**/*.pyc": true },
+  "terminal.integrated.env.windows": { "DJANGO_SETTINGS_MODULE": "config.settings" },
+  "terminal.integrated.env.linux": { "DJANGO_SETTINGS_MODULE": "config.settings" },
+  "terminal.integrated.env.osx": {
+    "DJANGO_SETTINGS_MODULE": "config.settings"
+  },
+  "python.terminal.useEnvFile": true
+}

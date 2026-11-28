@@ -1,0 +1,19 @@
+{% extends "lacteos/base.html" %}
+{% block contenido %}
+<div class="d-flex justify-content-between"><h4>Producción: órdenes y lotes</h4><a href="{% url 'lacteos:orden_nueva' %}" class="btn btn-outline-success btn-sm">Nueva orden de producción</a></div>
+<div class="row g-3">
+  <div class="col-lg-4"><div class="card"><div class="card-header">Registrar lote (pasteurización / yogur / queso)</div><div class="card-body">
+    <form method="post">{% csrf_token %}{% include "lacteos/_campos.html" %}<button class="btn btn-success w-100">Crear lote y QR</button></form>
+  </div></div>
+  <div class="card mt-3"><div class="card-header">Órdenes de producción</div><ul class="list-group list-group-flush">
+    {% for o in ordenes %}<li class="list-group-item small d-flex justify-content-between"><span>{{ o.codigo }} · {{ o.producto }}</span><span>{{ o.cantidad_real }}/{{ o.cantidad_plan }} ({{ o.cumplimiento_pct|default_if_none:"0" }} %)</span></li>{% empty %}<li class="list-group-item text-muted">Sin órdenes</li>{% endfor %}
+  </ul></div></div>
+  <div class="col-lg-8"><div class="card"><div class="table-responsive"><table class="table table-sm table-hover mb-0">
+    <thead class="table-light"><tr><th>Lote</th><th>Producto</th><th>Elaboración</th><th>Prod.</th><th>Stock</th><th>Vence (impreso)</th><th>Vida restante</th><th>Estado</th></tr></thead>
+    <tbody>{% for l in lotes %}<tr>
+      <td><a href="{% url 'lacteos:lote' l.codigo %}">{{ l.codigo }}</a></td><td>{{ l.producto }}</td><td>{{ l.fecha_elaboracion|date:"d/m H:i" }}</td>
+      <td>{{ l.cantidad_producida }}</td><td>{{ l.st|default:0 }}</td><td>{{ l.vencimiento_nominal|date:"d/m/Y" }}</td>
+      <td><span class="badge text-bg-{{ l.semaforo }}">{{ l.vida_restante_dias|floatformat:1|default:"—" }} d</span></td><td>{{ l.get_estado_display }}</td></tr>{% endfor %}</tbody>
+  </table></div></div></div>
+</div>
+{% endblock %}

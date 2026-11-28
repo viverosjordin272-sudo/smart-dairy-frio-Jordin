@@ -1,0 +1,2 @@
+# Mínimo para correr el aplicativo con SQLite (sin MySQL ni ML)
+Django>=5.0,<6.0

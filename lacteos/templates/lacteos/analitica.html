@@ -1,0 +1,28 @@
+{% extends "lacteos/base.html" %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center"><h4>Analítica de la cadena</h4>
+<form><select name="dias" class="form-select form-select-sm" onchange="this.form.submit()"><option value="7" {% if dias == 7 %}selected{% endif %}>7 días</option><option value="30" {% if dias == 30 %}selected{% endif %}>30 días</option><option value="60" {% if dias == 60 %}selected{% endif %}>60 días</option></select></form></div>
+<div class="row g-3 mt-1">
+  <div class="col-lg-6"><div class="card"><div class="card-header">Producción diaria (unidades)</div><div class="card-body"><canvas id="gProd" height="140"></canvas></div></div></div>
+  <div class="col-lg-6"><div class="card"><div class="card-header">Merma por vencimiento (unidades/día)</div><div class="card-body"><canvas id="gMerma" height="140"></canvas></div></div></div>
+  <div class="col-lg-6"><div class="card"><div class="card-header">Litros por proveedor</div><div class="card-body"><canvas id="gProv" height="140"></canvas></div></div></div>
+  <div class="col-lg-6"><div class="card"><div class="card-header">Vida restante promedio al cliente por política</div><div class="card-body"><canvas id="gVida" height="140"></canvas></div></div></div>
+</div>
+<div class="card mt-3"><div class="card-header">Indicadores por eslabón (JSON en <code>/api/kpis/</code>)</div><div class="card-body"><div class="row small">
+  {% for grupo, valores in k.items %}{% if grupo != "periodo_dias" %}<div class="col-md-4 col-lg-3 mb-2"><b class="text-capitalize">{{ grupo }}</b><ul class="mb-0">{% for kk, v in valores.items %}{% if kk != "litros_por_proveedor" %}<li>{{ kk }}: {{ v|default_if_none:"—" }}</li>{% endif %}{% endfor %}</ul></div>{% endif %}{% endfor %}
+</div></div></div>
+<div class="card mt-3"><div class="card-header">Exportar a Power BI (CSV UTF-8)</div><div class="card-body small">
+  {% for t in tablas %}<a class="btn btn-sm btn-outline-success mb-1" href="/api/export/{{ t }}.csv">{{ t }}.csv</a> {% endfor %}
+  <p class="mb-0 mt-2 text-muted">También puede conectar Power BI directamente a MySQL con las vistas de <code>analitica/vistas_powerbi.sql</code>, o usar <code>python manage.py exportar_powerbi</code>.</p>
+</div></div>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+const barra = (el, datos, color, label) => new Chart(el, {type:'bar', data:{labels:datos.map(p=>p.x), datasets:[{label, data:datos.map(p=>p.y), backgroundColor:color}]}, options:{plugins:{legend:{display:false}}}});
+barra(gProd, {{ produccion|safe }}, '#0b5d3b', 'Unidades');
+barra(gMerma, {{ merma|safe }}, '#dc3545', 'Unidades');
+const prov = {{ por_proveedor|safe }}; barra(gProv, prov.map(p=>({x:p.proveedor__nombre, y:p.l})), '#fd7e14', 'Litros');
+const vida = {{ vida_cliente|safe }}; barra(gVida, vida.map(p=>({x:p.despacho__politica.toUpperCase(), y:p.v})), '#0d6efd', 'Días');
+</script>
+{% endblock %}

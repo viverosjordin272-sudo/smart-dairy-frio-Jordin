@@ -1,0 +1,44 @@
+{% extends "lacteos/base.html" %}
+{% block contenido %}
+<h4>Trazabilidad y simulacro de rastreo (E1)</h4>
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card"><div class="card-body">
+      <form class="input-group mb-2" method="get">
+        <input name="q" id="q" value="{{ q }}" class="form-control" placeholder="Código de lote o escanee el QR">
+        <button type="button" class="btn btn-outline-secondary" id="btn-cam"><i class="bi bi-camera"></i> Escanear</button>
+        <button class="btn btn-success">Rastrear</button>
+      </form>
+      <div id="lector" style="max-width:340px"></div>
+      <div class="small text-muted">Cronómetro E1: <span id="crono" class="fw-bold">0.0</span> min (inicia al cargar la página; se copia al formulario)</div>
+    </div></div>
+    {% if tr %}
+    <div class="card mt-3"><div class="card-header">Resultado: {{ tr.lote }} · {{ tr.producto }}</div><div class="card-body small">
+      <p><b>Vida restante:</b> {{ tr.vida_restante_dias|floatformat:1 }} d · <b>Estado:</b> {{ tr.estado }} · <b>Stock:</b> {{ tr.stock }}</p>
+      <p><b>Animales de origen ({{ tr.animales|length }}):</b> {% for a in tr.animales %}<span class="badge text-bg-light border">🐄 {{ a.codigo }} {{ a.nombre }}{% if a.potrero %} · {{ a.potrero }}{% endif %}</span> {% endfor %}</p>
+      <p><b>Entregas:</b> {% for e in tr.entregas %}{{ e.codigo }} ({{ e.proveedor }}, {{ e.litros_usados|floatformat:0 }} L){% if not forloop.last %}; {% endif %}{% endfor %}</p>
+      <p><b>Clientes:</b> {% for d in tr.despachos %}{{ d.cliente }} ({{ d.cantidad }} u){% if not forloop.last %}; {% endif %}{% empty %}ninguno{% endfor %}</p>
+      <p class="mb-0">{% if tr.origen_completo %}<span class="badge text-bg-success">Origen completo</span>{% else %}<span class="badge text-bg-warning">Origen incompleto</span>{% endif %}
+      <a href="{% url 'lacteos:lote' tr.lote %}">Ver detalle</a></p>
+    </div></div>
+    {% endif %}
+  </div>
+  <div class="col-lg-5"><div class="card"><div class="card-header">Registrar simulacro (E1)</div><div class="card-body">
+    <form method="post">{% csrf_token %}{% include "lacteos/_campos.html" %}<button class="btn btn-success w-100">Guardar simulacro</button></form>
+  </div></div></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script>
+const t0 = Date.now();
+setInterval(() => { const min = ((Date.now() - t0) / 60000).toFixed(1); crono.textContent = min;
+  const f = document.getElementById('id_minutos'); if (f && !f.dataset.tocado) f.value = min; }, 1000);
+document.getElementById('id_minutos')?.addEventListener('input', e => e.target.dataset.tocado = 1);
+document.getElementById('btn-cam').onclick = () => {
+  const lector = new Html5Qrcode("lector");
+  lector.start({facingMode: "environment"}, {fps: 10, qrbox: 220}, txt => {
+    lector.stop(); document.getElementById('q').value = txt; document.getElementById('q').form.submit(); });
+};
+</script>
+{% endblock %}
